@@ -1,0 +1,164 @@
+# =====================================
+# Python
+# =====================================
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Ambientes Virtuais
+venv/
+.venv/
+env/
+
+# Variáveis de ambiente
+.env
+.env.*
+
+# =====================================
+# Logs
+# =====================================
+logs/
+*.log
+
+# =====================================
+# Bancos de Dados
+# =====================================
+*.db
+*.sqlite
+*.sqlite3
+
+# Backup de bancos
+*_backup.db
+
+# =====================================
+# Banco Vetorial
+# =====================================
+db_vetorial/
+
+# =====================================
+# Arquivos temporários
+# =====================================
+*.tmp
+*.bak
+*.swp
+
+# =====================================
+# IDEs
+# =====================================
+.vscode/
+.idea/
+
+# =====================================
+# Sistema Operacional
+# =====================================
+.DS_Store
+Thumbs.db
+
+# =====================================
+# Arquivos de clientes
+# =====================================
+clientes/
+exports/
+files/
+
+# =====================================
+# Cache
+# =====================================
+.pytest_cache/
+.mypy_cache/
+
+# =====================================
+# LibreOffice
+# =====================================
+~$*.docx
+~$*.odt
+
+# Dados gerados pelo Documentarista de Audiências
+audiencias/data/
+
+# Cache Python
+__pycache__/
+
+# Arquivos temporários de desenvolvimento
+*.orig
+*.rej
+*.backup
+
+# Artefatos temporários de correção
+consertar_bot.py
+kit_completo.patch
+
+# Arquivos de correção/backup específicos
+*.antes_fix
+
+# Modelos locais de IA
+models/
+
+# ============================================================
+# DADOS OPERACIONAIS / DOCUMENTOS DE CLIENTES
+# ============================================================
+
+core/temp/
+core/processed_docs/
+core/data/
+files/
+exports/
+temp/
+temp_prev/
+logs/
+models/
+db_vetorial/
+
+# Dados locais de bots
+bots/**/data/
+bots/**/temp/
+
+# Bancos e arquivos de execução
+*.db
+*.sqlite
+*.sqlite3
+*.jsonl
+
+# Backups e arquivos temporários
+*.bak
+*.backup
+*.tmp
+*.swp
+__pycache__/
+*.py[cod]
+
+# ============================================================
+# DADOS OPERACIONAIS / DOCUMENTOS DE CLIENTES
+# ============================================================
+
+core/temp/
+core/processed_docs/
+core/data/
+files/
+exports/
+temp/
+temp_prev/
+logs/
+models/
+db_vetorial/
+
+# Dados locais de bots
+bots/**/data/
+bots/**/temp/
+
+# Bancos e arquivos de execução
+*.db
+*.sqlite
+*.sqlite3
+*.jsonl
+
+# Backups e arquivos temporários
+*.bak
+*.backup
+*.tmp
+*.swp
+__pycache__/
+*.py[cod]
+
+# Identidade documental local do usuário
+config/identidade_documental.json
