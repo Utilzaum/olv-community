@@ -13,6 +13,9 @@ import os
 import re
 import logging
 from pathlib import Path
+from infra.telegram_log_safety import install as install_telegram_log_safety
+
+install_telegram_log_safety()
 from typing import Optional
 
 # Dependências opcionais: o módulo continua importável mesmo se algumas delas

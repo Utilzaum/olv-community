@@ -4,6 +4,7 @@
 import subprocess
 import shlex
 import os
+import sys
 from typing import Dict
 
 # =========================
@@ -125,6 +126,12 @@ def stop_all() -> str:
 # 📊 DASHBOARD
 # =========================
 def start_dashboard() -> str:
+    from config.dashboard_auth import configured
+    from config.settings import settings
+
+    if not configured(settings.dashboard_password_hash):
+        return "Dashboard desabilitado. Configure o acesso com ./olv setup."
+
     if "dashboard" in processos:
         proc = processos["dashboard"]
         if proc.poll() is None:
@@ -137,10 +144,12 @@ def start_dashboard() -> str:
     try:
         proc = subprocess.Popen(
             [
-                "streamlit",
-                "run",
+                sys.executable,
+                "-m", "streamlit", "run",
                 dashboard_path,
                 "--server.headless", "true",
+                "--server.address", "127.0.0.1",
+                "--browser.gatherUsageStats", "false",
                 "--server.port", "8501"
             ],
             cwd=BASE_DIR,

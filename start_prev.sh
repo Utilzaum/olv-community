@@ -1,3 +1,8 @@
-#!/bin/bash
+#!/usr/bin/env bash
+set -euo pipefail
 cd "$(dirname "$0")"
-python3 core/previdenciario/bot_prev.py
+if [[ -x .venv/bin/python ]]; then
+    exec .venv/bin/python -m core.previdenciario.bot_prev "$@"
+fi
+printf '%s\n' 'Execute bash install.sh antes de iniciar o Documentarista Previdenciário.' >&2
+exit 1

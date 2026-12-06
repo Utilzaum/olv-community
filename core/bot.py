@@ -9,6 +9,9 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 from config.settings import settings
+from infra.telegram_log_safety import install as install_telegram_log_safety
+
+install_telegram_log_safety()
 from config.identidade_documental import carregar_identidade_documental
 import httpx
 import requests
@@ -45,7 +48,9 @@ from core.bot_ocr import extrair_texto_do_arquivo
 # =========================
 # 🔒 LOCK COM VALIDAÇÃO DE PID
 # =========================
-LOCK = "/tmp/bot_executor.lock"
+RUNTIME_DIR = Path(__file__).resolve().parents[1] / ".olv-runtime"
+RUNTIME_DIR.mkdir(mode=0o700, exist_ok=True)
+LOCK = RUNTIME_DIR / "executor.lock"
 
 def is_pid_alive(pid: int) -> bool:
     try:
@@ -1199,11 +1204,11 @@ async def run_bot():
             await app.updater.start_polling(drop_pending_updates=True)
             await asyncio.Event().wait()
         except (NetworkError, TimedOut) as e:
-            print(f"⚠️ Falha de rede: {e}")
+            logger.warning("Falha de rede (%s)", type(e).__name__)
             print("🔁 Reconectando em 5 segundos...")
             await asyncio.sleep(5)
         except Exception as e:
-            print(f"❌ Erro inesperado: {e}")
+            logger.error("Erro inesperado (%s)", type(e).__name__)
             await asyncio.sleep(5)
         finally:
             try: await app.shutdown()

@@ -5,7 +5,10 @@ from __future__ import annotations
 
 import getpass
 import os
-import stat
+import tempfile
+import warnings
+
+from config.dashboard_auth import create_verifier
 from pathlib import Path
 
 
@@ -14,32 +17,31 @@ ENV_FILE = BASE_DIR / ".env"
 
 
 def load_env_file() -> dict[str, str]:
-    """Lê um .env simples sem depender de python-dotenv."""
-    values: dict[str, str] = {}
+    from dotenv import dotenv_values
 
-    if not ENV_FILE.exists():
-        return values
+    if ENV_FILE.is_symlink():
+        raise ValueError("Arquivo .env não pode ser link simbólico.")
+    return {key: value for key, value in dotenv_values(ENV_FILE, interpolate=False).items()
+            if value is not None}
 
-    for raw_line in ENV_FILE.read_text(encoding="utf-8").splitlines():
-        line = raw_line.strip()
 
-        if not line or line.startswith("#") or "=" not in line:
-            continue
+def ask_hidden(prompt: str) -> str:
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", getpass.GetPassWarning)
+        return getpass.getpass(prompt)
 
-        key, value = line.split("=", 1)
-        key = key.strip()
-        value = value.strip()
 
-        if (
-            len(value) >= 2
-            and value[0] == value[-1]
-            and value[0] in {"'", '"'}
-        ):
-            value = value[1:-1]
-
-        values[key] = value
-
-    return values
+def configure_dashboard(env: dict[str, str]) -> None:
+    action = input("Dashboard local (Enter: preservar, c: configurar, d: desabilitar): ").strip().lower()
+    if action == "d":
+        env["OLV_DASHBOARD_PASSWORD_HASH"] = ""
+    elif action == "c":
+        password = ask_hidden("Nova senha do Dashboard: ")
+        if password != ask_hidden("Confirme a senha: "):
+            raise ValueError("Senhas diferentes. Configuração não gravada.")
+        env["OLV_DASHBOARD_PASSWORD_HASH"] = create_verifier(password)
+    elif action:
+        raise ValueError("Opção do Dashboard inválida. Configuração não gravada.")
 
 
 def ask(
@@ -61,7 +63,7 @@ def ask(
         prompt = f"{label}: "
 
     if secret:
-        value = getpass.getpass(prompt)
+        value = ask_hidden(prompt)
     else:
         value = input(prompt).strip()
 
@@ -94,7 +96,17 @@ def ask_secret(
 
 
 def write_env(env: dict[str, str]) -> None:
-    """Grava o .env preservando apenas configurações conhecidas."""
+    """Grava o .env atomicamente, com modo privado desde a criação."""
+    import re
+
+    if ENV_FILE.is_symlink() or (ENV_FILE.exists() and not ENV_FILE.is_file()):
+        raise ValueError("Caminho de configuração inválido.")
+    if any(not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", key) for key in env):
+        raise ValueError("Nome de variável inválido; configuração não gravada.")
+
+    def assignment(key):
+        value = env[key].replace("\\", "\\\\").replace("'", "\\'")
+        return f"{key}=\'{value}\'"
     lines = [
         "# Agente Jurídico OLV Community",
         "# Gerado/atualizado por: ./olv setup",
@@ -102,6 +114,7 @@ def write_env(env: dict[str, str]) -> None:
     ]
 
     sections = [
+        ("DASHBOARD LOCAL", ["OLV_DASHBOARD_PASSWORD_HASH"]),
         (
             "DJEN",
             [
@@ -170,7 +183,7 @@ def write_env(env: dict[str, str]) -> None:
         lines.append(f"# {title}")
         for key in keys:
             if key in env and env[key] != "":
-                lines.append(f"{key}={env[key]}")
+                lines.append(assignment(key))
                 used.add(key)
         lines.append("")
 
@@ -185,13 +198,18 @@ def write_env(env: dict[str, str]) -> None:
     if remaining:
         lines.append("# OUTRAS CONFIGURACOES EXISTENTES")
         for key in sorted(remaining):
-            lines.append(f"{key}={env[key]}")
+            lines.append(assignment(key))
         lines.append("")
 
-    ENV_FILE.write_text("\n".join(lines).rstrip() + "\n", encoding="utf-8")
-
-    # Credenciais não devem ficar legíveis por outros usuários.
-    ENV_FILE.chmod(stat.S_IRUSR | stat.S_IWUSR)
+    fd, path = tempfile.mkstemp(prefix=".env.setup-", dir=ENV_FILE.parent)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as stream:
+            stream.write("\n".join(lines).rstrip() + "\n")
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(path, ENV_FILE)
+    finally:
+        Path(path).unlink(missing_ok=True)
 
 
 def setup() -> None:
@@ -389,6 +407,7 @@ def setup() -> None:
     print("Os parâmetros técnicos do RAG não precisam ser configurados.")
     print()
 
+    configure_dashboard(env)
     write_env(env)
 
     print()
@@ -404,9 +423,14 @@ def setup() -> None:
     print()
 
 
-def main() -> None:
-    setup()
+def main() -> int:
+    try:
+        setup()
+    except (ValueError, OSError, EOFError, KeyboardInterrupt, getpass.GetPassWarning):
+        print("Configuração interrompida. Confira as entradas e use um terminal interativo.")
+        return 1
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

@@ -23,6 +23,7 @@ import importlib.util
 import os
 import shutil
 import sqlite3
+import argparse
 import stat
 import subprocess
 import sys
@@ -30,6 +31,7 @@ from pathlib import Path
 
 import requests
 
+from config.dashboard_auth import configured
 from config.settings import settings
 
 
@@ -133,7 +135,7 @@ class Doctor:
         env = ROOT / ".env"
 
         if not env.exists():
-            self.error(".env", "arquivo não encontrado")
+            self.warn(".env", "opcional no modo local; use ./olv setup")
             return
 
         mode = stat.S_IMODE(env.stat().st_mode)
@@ -154,14 +156,18 @@ class Doctor:
         if settings.oab_numero:
             self.ok("OAB", "número configurado")
         else:
-            self.error("OAB", "número da OAB não configurado")
+            self.warn("OAB", "número da OAB não configurado")
 
         if settings.oab_uf:
             self.ok("UF da OAB", settings.oab_uf)
         else:
             self.error("UF da OAB", "não configurada")
 
-        self.ok("DJEN", settings.djen_api_url)
+        self.ok("DJEN", "endpoint configurado")
+        if configured(settings.dashboard_password_hash):
+            self.ok("Dashboard", "verificador configurado; acesso padrão local")
+        else:
+            self.warn("Dashboard", "desabilitado; configure em ./olv setup")
 
     # -----------------------------------------------------
     # Diretórios / arquivos
@@ -213,8 +219,8 @@ class Doctor:
         ]
 
         if missing:
-            self.error(
-                "Arquivos-base",
+            self.warn(
+                "Perfis opcionais",
                 "ausentes: " + ", ".join(missing),
             )
         else:
@@ -228,11 +234,11 @@ class Doctor:
         db = ROOT / "infra/controladoria.db"
 
         if not db.exists():
-            self.error("SQLite", "controladoria.db não encontrado")
+            self.warn("SQLite", "controladoria.db não encontrado; perfil ainda não inicializado")
             return
 
         try:
-            with sqlite3.connect(db) as conn:
+            with sqlite3.connect(db.resolve().as_uri() + "?mode=ro", uri=True) as conn:
                 conn.execute("PRAGMA integrity_check")
                 result = conn.execute(
                     "PRAGMA integrity_check"
@@ -289,33 +295,10 @@ class Doctor:
     # -----------------------------------------------------
 
     def check_ollama(self) -> None:
-        executable = shutil.which("ollama")
-
-        if not executable:
-            self.error("Ollama", "executável não encontrado")
-            return
-
-        try:
-            result = subprocess.run(
-                [executable, "--version"],
-                capture_output=True,
-                text=True,
-                timeout=10,
-            )
-
-            version = (
-                result.stdout.strip()
-                or result.stderr.strip()
-                or "versão não identificada"
-            )
-
-            if result.returncode == 0:
-                self.ok("Ollama", version)
-            else:
-                self.error("Ollama", "executável não respondeu corretamente")
-
-        except Exception as exc:
-            self.error("Ollama", str(exc))
+        if shutil.which("ollama"):
+            self.ok("Ollama", "executável disponível")
+        else:
+            self.warn("Ollama", "executável opcional não encontrado")
 
     def check_ollama_server(self) -> None:
         url = settings.ollama_url.rstrip("/")
@@ -368,7 +351,7 @@ class Doctor:
         except requests.RequestException as exc:
             self.error(
                 "Ollama API",
-                f"servidor indisponível: {exc}",
+                f"servidor indisponível ({type(exc).__name__})",
             )
         except ValueError:
             self.error(
@@ -513,7 +496,7 @@ class Doctor:
         except requests.RequestException as exc:
             self.warn(
                 "DJEN API",
-                f"não foi possível testar: {exc}",
+                f"não foi possível testar ({type(exc).__name__})",
             )
 
     # -----------------------------------------------------
@@ -569,7 +552,7 @@ class Doctor:
     # Execução
     # -----------------------------------------------------
 
-    def run(self) -> int:
+    def run(self, *, network: bool = False) -> int:
         print()
         print("OLV Community — Doctor")
         print("=" * 72)
@@ -583,9 +566,15 @@ class Doctor:
         self.check_sqlite()
         self.check_tesseract()
         self.check_ollama()
-        self.check_ollama_server()
-        self.check_rag()
-        self.check_djen()
+        if network:
+            self.check_ollama_server()
+            self.check_djen()
+        else:
+            self.info("Rede", "sondas Ollama e DJEN omitidas; use --network para autorizar")
+        if not (ROOT / "db_vetorial").is_dir():
+            self.warn("RAG", "índice local não instalado")
+        else:
+            self.info("RAG", "diretório existente; índice não foi aberto")
         self.check_telegram()
         self.check_external_ai()
 
@@ -608,8 +597,11 @@ class Doctor:
         return 0
 
 
-def main() -> int:
-    return Doctor().run()
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(prog="olv doctor")
+    parser.add_argument("--network", action="store_true", help="autoriza sondas de rede Ollama e DJEN")
+    args = parser.parse_args(argv)
+    return Doctor().run(network=args.network)
 
 
 if __name__ == "__main__":

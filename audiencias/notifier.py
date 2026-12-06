@@ -1,4 +1,4 @@
-"""Notificação console + Telegram (API pura via urllib).
+"""Notificação Telegram (API pura via urllib).
 Prioriza o Bot de Audiências (TELEGRAM_BOT_TOKEN_AUDIENCIA no .env)."""
 import json
 import urllib.request
@@ -26,7 +26,6 @@ def _cfg():
 
 
 def notificar(msg):
-    print(msg, flush=True)
     token, chat = _cfg()
 
     if not token or not chat:
@@ -40,5 +39,5 @@ def notificar(msg):
         urllib.request.urlopen(req, timeout=10)
         return True
     except Exception as e:
-        print("[notifier] falha Telegram:", e)
+        print(f"[notifier] falha Telegram ({type(e).__name__})")
         return False

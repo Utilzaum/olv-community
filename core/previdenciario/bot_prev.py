@@ -6,10 +6,13 @@ import os, sys, asyncio, atexit, re, sqlite3, logging, time
 from pathlib import Path
 from typing import Any, Dict, Optional
 from dotenv import load_dotenv
-from config.settings import settings
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
+from config.settings import settings
+from infra.telegram_log_safety import install as install_telegram_log_safety
+
+install_telegram_log_safety()
 load_dotenv()
 
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
@@ -29,7 +32,9 @@ logging.basicConfig(format="%(asctime)s - %(levelname)s - %(message)s", level=lo
 logger = logging.getLogger(__name__)
 
 # ========================= LOCK PRÓPRIO =========================
-LOCK = "/tmp/bot_previdenciario.lock"
+RUNTIME_DIR = Path(__file__).resolve().parents[2] / ".olv-runtime"
+RUNTIME_DIR.mkdir(mode=0o700, exist_ok=True)
+LOCK = RUNTIME_DIR / "previdenciario.lock"
 def _pid_vivo(pid):
     try: os.kill(pid, 0); return True
     except Exception: return False

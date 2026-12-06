@@ -21,6 +21,11 @@ def listar() -> List[Audiencia]:
     auds = [Audiencia.from_dict(r) for r in _load()]
     return sorted(auds, key=lambda a: a.inicio or "9999")
 
+def _conteudo_revisavel(a: Audiencia) -> dict:
+    internos = {"origem", "criado_em", "alertas_enviados", "status_revisao"}
+    return {k: v for k, v in a.to_dict().items() if k not in internos}
+
+
 def upsert_many(novas: List[Audiencia]) -> tuple:
     regs = {r["uid"]: r for r in _load()}
     n_new = n_upd = 0
@@ -28,8 +33,10 @@ def upsert_many(novas: List[Audiencia]) -> tuple:
         if a.uid in regs:  # preserva histórico de alertas
             ant = Audiencia.from_dict(regs[a.uid])
             a.alertas_enviados = sorted(set(a.alertas_enviados) | set(ant.alertas_enviados))
-            if getattr(ant, "status_revisao", "") == "confirmada":
-                a.status_revisao = "confirmada"
+            if _conteudo_revisavel(ant) == _conteudo_revisavel(a):
+                a.status_revisao = ant.status_revisao
+            else:
+                a.status_revisao = "pendente"
             n_upd += 1
         else:
             n_new += 1
@@ -60,6 +67,7 @@ def ajustar_campo(uid, campo, valor):
     for r in regs:
         if r.get("uid") != uid:
             continue
+        anterior = dict(r)
         if campo == "quando":
             dt = None
             for f in ("%d/%m/%Y %H:%M", "%d/%m/%Y"):
@@ -78,6 +86,8 @@ def ajustar_campo(uid, campo, valor):
             r[campo] = valor
         else:
             return False
+        if r != anterior:
+            r["status_revisao"] = "pendente"
         _save(regs)
         return True
     return False

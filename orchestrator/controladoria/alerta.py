@@ -8,6 +8,9 @@ import asyncio
 from telegram import Bot
 from orchestrator.controladoria.service import listar_eventos
 from config.settings import settings
+from infra.telegram_log_safety import install as install_telegram_log_safety
+
+install_telegram_log_safety()
 
 TOKEN = settings.telegram_bot_token
 CHAT_ID = settings.telegram_chat_id

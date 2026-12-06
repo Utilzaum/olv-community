@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Bot Telegram — Documentarista de Petições OLV (isolado)."""
 import logging
+from infra.telegram_log_safety import install as install_telegram_log_safety
+
+install_telegram_log_safety()
 
 from telegram import Update
 from telegram.ext import (
@@ -26,8 +29,6 @@ class DocumentaristaPeticoesBot:
         self.application = None
 
     def autorizado(self, user_id):
-        if not AUTHORIZED_USERS:
-            return True
         return user_id in AUTHORIZED_USERS
 
     async def cmd_start(self, update: Update, context):

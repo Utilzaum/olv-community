@@ -10,6 +10,9 @@ import threading
 import telebot
 from telebot.types import InlineKeyboardMarkup, InlineKeyboardButton
 from config.settings import settings
+from infra.telegram_log_safety import install as install_telegram_log_safety
+
+install_telegram_log_safety()
 
 from audiencias import extractor, ics_builder, notifier, ocr, store, watcher
 from audiencias import protocolo
@@ -41,7 +44,18 @@ class _BotDisabled:
         return unavailable
 
 
-bot = telebot.TeleBot(TOKEN) if TOKEN else _BotDisabled()
+from audiencias.authorization import allowed_update, parse_allowlist
+
+
+class BotAudiencias(telebot.TeleBot):
+    def process_new_updates(self, updates):
+        permitidos = parse_allowlist(settings.telegram_user_ids)
+        autorizados = [update for update in updates if allowed_update(update, permitidos)]
+        if autorizados:
+            super().process_new_updates(autorizados)
+
+
+bot = BotAudiencias(TOKEN) if TOKEN else _BotDisabled()
 
 HELP = """⚖️ ASSISTENTE DE AUDIÊNCIAS
 📷 Mande o print/foto da pauta, do e-mail ou da decisão: eu faço o OCR, extraio os dados e abro a REVISÃO FINAL.
@@ -84,7 +98,7 @@ def resumo(a):
 def _audiencias_confirmadas():
     confirmadas = []
     for a in store.listar():
-        status = str(getattr(a, "status_revisao", "") or "confirmada").strip()
+        status = str(getattr(a, "status_revisao", "") or "").strip()
         if status == "confirmada":
             confirmadas.append(a)
     return confirmadas

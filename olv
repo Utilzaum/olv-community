@@ -37,12 +37,15 @@ def main() -> int:
     command = sys.argv[1].lower()
 
     if command == "setup":
+        if len(sys.argv) != 2:
+            print("Uso: ./olv setup")
+            return 2
         from cli.setup import main as setup_main
         return setup_main()
 
     if command == "doctor":
         from cli.doctor import main as doctor_main
-        return doctor_main()
+        return doctor_main(sys.argv[2:])
 
     print(f"Comando desconhecido: {sys.argv[1]}")
     print()

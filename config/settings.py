@@ -13,7 +13,7 @@ from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-load_dotenv(BASE_DIR / ".env")
+load_dotenv(BASE_DIR / ".env", interpolate=False)
 
 
 def _env(name: str, default: str = "") -> str:
@@ -54,6 +54,7 @@ class Settings:
     # --------------------------------------------------------
 
     base_dir: Path = BASE_DIR
+    dashboard_password_hash: str = _env("OLV_DASHBOARD_PASSWORD_HASH")
 
     # --------------------------------------------------------
     # DJEN

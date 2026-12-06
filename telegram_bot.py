@@ -25,6 +25,9 @@ from pathlib import Path
 from typing import Optional, Dict, Tuple, List, Any
 from dotenv import load_dotenv
 from config.settings import settings
+from infra.telegram_log_safety import install as install_telegram_log_safety
+
+install_telegram_log_safety()
 
 from telegram import Update, InlineKeyboardMarkup, InlineKeyboardButton, ReplyKeyboardRemove
 from telegram.ext import (

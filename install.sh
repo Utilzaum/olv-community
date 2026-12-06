@@ -5,6 +5,11 @@ set -Eeuo pipefail
 PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 VENV_DIR="${PROJECT_ROOT}/.venv"
 PYTHON_BIN=""
+MODE="${1:-}"
+if [[ $# -gt 1 || ( -n "$MODE" && "$MODE" != "--check" ) ]]; then
+    printf 'Uso: bash install.sh [--check]\n' >&2
+    exit 2
+fi
 
 log() {
     printf '\n[OLV] %s\n' "$1"
@@ -91,6 +96,10 @@ done
     || fail "Diretório config/ não encontrado."
 
 ok "Estrutura básica do projeto encontrada"
+if [[ "$MODE" == "--check" ]]; then
+    ok "Pré-verificação concluída sem criar ambiente ou acessar a rede"
+    exit 0
+fi
 
 # ------------------------------------------------------------
 # 5. Ambiente virtual

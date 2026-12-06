@@ -1,7 +1,7 @@
 # infra/llm/ollama_client.py
 """
 Cliente Genérico para LLMs via Ollama local.
-✅ Conformidade LGPD: processamento 100% offline
+Backend local por padrão; um endpoint configurado pode estar na rede.
 ✅ Suporte a modelos "Thinking" (remoção robusta de tags <think>)
 ✅ Cache em memória, validação de resposta e timeout configurável
 ✅ Suporte a /api/generate (prompt único) e /api/chat (conversacional)

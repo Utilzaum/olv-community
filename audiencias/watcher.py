@@ -54,5 +54,5 @@ def loop(intervalo: int = 30):
         try:
             verificar()
         except Exception as e:
-            print(f"[watcher] erro: {e}")
+            print(f"[watcher] erro ({type(e).__name__})")
         time.sleep(intervalo)

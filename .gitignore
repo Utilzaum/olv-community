@@ -162,3 +162,9 @@ __pycache__/
 
 # Identidade documental local do usuário
 config/identidade_documental.json
+
+# Configuração documental e arquivos gerados na instalação
+/config/identidade_documental.json
+/.streamlit/secrets.toml
+!/.env.example
+/.olv-runtime/

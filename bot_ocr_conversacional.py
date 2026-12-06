@@ -18,6 +18,9 @@ import telebot
 from telebot.types import InlineKeyboardMarkup, InlineKeyboardButton
 from dotenv import load_dotenv
 from config.settings import settings
+from infra.telegram_log_safety import install as install_telegram_log_safety
+
+install_telegram_log_safety()
 
 # ✅ REFATOR (Patch A): importa só montar_prompt; o handler usa ele (não os aliases)
 from infra.llm.prompts import montar_prompt
